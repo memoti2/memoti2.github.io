@@ -1,33 +1,116 @@
-
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" translate="no">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Crash Kazan</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
+* { box-sizing: border-box; }
 body {
-  background: #0b1220;
-  color: white;
-  font-family: Arial, sans-serif;
-  text-align: center;
-  padding: 30px;
+ background: #0b1220;
+ color: white;
+ font-family: Arial, sans-serif;
+ text-align: center;
+ padding: 25px;
 }
 h1 { color: #00e676; }
 .panel {
-  background: #182235;
-  padding: 25px;
-  border-radius: 15px;
+ background: #182235;
+ padding: 25px;
+ border-radius: 20px;
+ max-width: 420px;
+ margin: auto;
 }
+input, button {
+ width: 100%;
+ padding: 15px;
+ margin: 8px 0;
+ border: 0;
+ border-radius: 10px;
+ font-size: 16px;
+}
+input {
+ background: #263449;
+ color: white;
+}
+button {
+ background: #00e676;
+ color: #081510;
+ font-weight: bold;
+ cursor: pointer;
+}
+#mesaj { overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
 <h1>🚀 CRASH KAZAN</h1>
 <div class="panel">
 <h2>Hoş geldiniz</h2>
-<p>İstatistik ve analiz platformu</p>
-<p>🟢 Sistem aktif</p>
-<p>Deneme sürümü</p>
+<div id="form">
+<input id="email" type="email"
+placeholder="E-posta adresiniz">
+<input id="password" type="password"
+placeholder="Şifre (en az 6 karakter)">
+<button onclick="giris()">Giriş Yap</button>
+<button onclick="kayit()">Kayıt Ol</button>
 </div>
+<div id="hesap" hidden>
+<h2>Hesabınız</h2>
+<p>Giriş başarılı.</p>
+<button onclick="cikis()">Çıkış Yap</button>
+</div>
+<p id="mesaj" role="status"></p>
+</div>
+<script>
+const db = supabase.createClient(
+"https://ckaqifjtrvwaypuzcjvl.supabase.co",
+"sb_publishable_QO1h58l0LDvgXlh91bZtFA_8DSx0lI2"
+);
+const el = id => document.getElementById(id);
+function mesaj(t) {
+ el("mesaj").textContent = t;
+}
+function bilgiler() {
+ return {
+ email: el("email").value.trim(),
+ password: el("password").value
+ };
+}
+async function kayit() {
+ try {
+ const b = bilgiler();
+ if (!b.email || b.password.length < 6) {
+ mesaj("E-posta ve en az 6 karakterli şifre girin.");
+ return;
+ }
+ const {data,error} = await db.auth.signUp({
+ ...b,
+ options: {
+ emailRedirectTo: "https://memoti2.github.io/"
+ }
+ });
+ if (error) throw error;
+ mesaj(data.session ? "Kayıt başarılı." :
+ "E-postanızı kontrol edin.");
+ } catch(e) { mesaj(e.message); }
+}
+async function giris() {
+ try {
+ const {error} = await db.auth.signInWithPassword(bilgiler());
+ if (error) throw error;
+ mesaj("Giriş başarılı.");
+ } catch(e) { mesaj(e.message); }
+}
+async function cikis() {
+ const {error} = await db.auth.signOut();
+ mesaj(error ? error.message : "Çıkış yapıldı.");
+}
+db.auth.onAuthStateChange((event,session) => {
+ el("form").hidden = !!session;
+ el("hesap").hidden = !session;
+ if(session) el("password").value = "";
+});
+</script>
 </body>
 </html>
